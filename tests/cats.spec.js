@@ -1,0 +1,7 @@
+import {test,expect} from '@playwright/test';
+const cat={name:'Testowy Mruczek',position:'CEO',department:'Zarząd',status:'Śpi'};
+test('lista pracowników',async({page})=>{await page.goto('/');await expect(page.getByRole('heading',{name:'Pracownicy',exact:true})).toBeVisible()});
+test('dodawanie kota',async({page})=>{await page.goto('/koty/nowy');await page.getByLabel('Imię').fill(cat.name);await page.getByLabel('Stanowisko').fill(cat.position);await page.getByLabel('Dział').fill(cat.department);await page.getByRole('button',{name:'Zapisz'}).click();await expect(page.getByRole('link',{name:'Profil: '+cat.name}).first()).toBeVisible()});
+test('edycja kota',async({request,page})=>{const r=await request.post('/api/koty',{data:cat});const {id}=await r.json();await page.goto(`/koty/${id}`);await page.getByLabel('Imię').fill('Awansowany Mruczek');await page.getByRole('button',{name:'Zapisz'}).click();await expect(page.getByRole('link',{name:'Profil: Awansowany Mruczek'}).first()).toBeVisible()});
+test('usuwanie kota',async({request,page})=>{const r=await request.post('/api/koty',{data:cat});const {id}=await r.json();await page.goto(`/koty/${id}`);page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Zwolnij'}).click();await expect(page).toHaveURL('/');expect((await request.get(`/api/koty/${id}`)).status()).toBe(404)});
+test('odrzucenie błędnych danych',async({request})=>{const r=await request.post('/api/koty',{data:{...cat,name:''}});expect(r.status()).toBe(400)});
